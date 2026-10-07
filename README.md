@@ -1,148 +1,79 @@
-# CareSRE - Smart OPD Queue Management System
+# CareSRE
 
-An AI-powered OPD (Outpatient Department) queue management system designed for government hospitals. CareSRE streamlines patient registration, automated triage, and real-time queue management to reduce wait times and improve healthcare delivery.
+**An outpatient visit, from registration to the doctor's queue.**
 
-![Next.js](https://img.shields.io/badge/Next.js-15.1-black?style=flat-square&logo=next.js)
-![React](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react)
-![Google Gemini](https://img.shields.io/badge/AI-Gemini%201.5-4285F4?style=flat-square&logo=google)
+CareSRE is a hospital workflow prototype that brings patient intake, document analysis, triage suggestions, QR slips, and queue visibility into one application. Built for the GDG Vertex AI Hackathon.
 
-## ✨ Features
+[Open demo](https://gdg-virid.vercel.app) · [Source tour](#source-tour) · [Run locally](#run-locally)
 
-### Patient Portal
-- **Smart Registration** - Enhanced form with medical history capture
-- **Document Upload** - AI-powered analysis of medical documents using Gemini Vision
-- **OPD Slip Generation** - Compact slip with QR code for quick verification
-- **Real-time Queue Status** - Track position in queue
+## The workflow
 
-### Doctor Portal
-- **Queue Management** - View and manage patient queue
-- **Patient Actions** - Mark patients as in-consultation, completed, or referred
-- **Priority Indicators** - Visual priority flags based on AI triage
+| Patient | Doctor | Administrator |
+| --- | --- | --- |
+| Register symptoms and medical history, attach documents, receive a QR slip | Review the department queue and update consultation status | Inspect queue counts, operational suggestions, and unresolved alerts |
 
-### Admin Dashboard
-- **Live Statistics** - Real-time patient counts and queue metrics
-- **Alert System** - Clinical alerts for critical cases
-- **Queue Analytics** - Monitor wait times and throughput
+The six workflow modules handle intake, triage, document analysis, queue prediction, clinical alerts, and administration. Gemini is used for symptom and document interpretation; the application also contains deterministic fallback behavior.
 
-### AI Agents (6 Total)
-- **Patient Intake Agent** - Validates and processes registration
-- **Triage Agent** - AI-powered priority assessment with keyword fallback
-- **Document Analysis Agent** - Extracts info from uploaded medical documents
-- **Queue Prediction Agent** - Estimates wait times
-- **Clinical Alert Agent** - Flags urgent cases
-- **Admin Workflow Agent** - Optimizes queue flow
+## How it is built
 
-## 🚀 Quick Start
-
-### Prerequisites
-- Node.js 18+
-- npm or yarn
-
-### Installation
-
-```bash
-# Clone the repository
-git clone https://github.com/dakshverma-dev/gdg.git
-cd gdg
-
-# Install dependencies
-npm install
-
-# Set up environment variables
-cp .env.example .env.local
-# Edit .env.local with your API keys
+```text
+Patient registration + optional document
+                  |
+         Intake and AI analysis
+                  |
+      Priority + department suggestion
+                  |
+         In-memory patient record
+            /             \
+       QR slip        Doctor / admin views
 ```
 
-### Environment Variables
+The triage module validates the AI response before using it. If a key is absent or a model request fails, it falls back to keyword-based priority and department selection. Document analysis reports that analysis is unavailable when it cannot complete.
 
-Create a `.env.local` file with:
+## Run locally
+
+Use Node.js 20 or later and npm.
+
+```bash
+git clone https://github.com/dakshverma-dev/CareSRE.git
+cd CareSRE
+npm ci
+npm run dev
+```
+
+Open [localhost:3000](http://localhost:3000). The registration and rule-based triage path can be explored without a model key.
+
+For model-backed triage and document analysis, create a `.env.local` file:
 
 ```env
 GEMINI_API_KEY=your_gemini_api_key
 ```
 
-Get your Gemini API key from: https://makersuite.google.com/app/apikey
+The current code requests `gemini-1.5-flash`. Live AI behavior depends on the provider accepting that model and the key; failures use the documented fallbacks.
 
-### Run Development Server
+## Five-minute walkthrough
 
-```bash
-npm run dev
-```
+1. Open the patient portal and register a fictional patient.
+2. Review the suggested department and priority.
+3. Inspect the generated OPD slip and QR code.
+4. Open the doctor portal and change the consultation status.
+5. Open the admin view to inspect counts and alerts.
 
-Open [http://localhost:3000](http://localhost:3000) to view the application.
+## Source tour
 
-## 📁 Project Structure
+| File or directory | Responsibility |
+| --- | --- |
+| [Patient form](src/components/PatientForm.jsx) | Registration and document input |
+| [Patient creation route](src/app/api/patient/create/route.ts) | Orchestrates the intake workflow |
+| [Workflow modules](src/lib/agents) | Triage, analysis, alerts, prediction, and administration |
+| [Store](src/lib/store.ts) | Patient records, alerts, and queue counters |
+| [Doctor view](src/app/doctor/page.jsx) | Queue and consultation actions |
+| [Admin view](src/app/admin/page.jsx) | Operational overview |
 
-```
-src/
-├── app/
-│   ├── page.jsx          # Landing page
-│   ├── patient/          # Patient registration portal
-│   ├── doctor/           # Doctor queue management
-│   ├── admin/            # Admin dashboard
-│   ├── slip/             # OPD slip viewer
-│   └── api/              # API routes
-│       ├── register/     # Patient registration
-│       ├── patients/     # Patient data CRUD
-│       └── doctor/       # Doctor actions
-├── components/           # Reusable UI components
-└── lib/
-    ├── agents/           # AI agent implementations
-    ├── store.ts          # In-memory data store
-    └── utils.ts          # Utility functions
-```
+**Stack:** Next.js 15, React 19, Gemini SDK, custom CSS, and qrcode.react.
 
-## 🛠 Tech Stack
+## Current scope
 
-| Layer | Technology |
-|-------|------------|
-| Framework | Next.js 15.1 |
-| UI | React 19 |
-| Styling | Vanilla CSS (custom design system) |
-| AI | Google Gemini 1.5 Flash |
-| QR Code | qrcode.react |
-| State | In-memory store |
+This is a hackathon prototype. Records live in process memory and are lost when the server restarts; authentication and durable storage remain future work. AI priority suggestions have not been clinically validated. Explore the demo with fictional data.
 
-## 📋 Available Scripts
-
-```bash
-npm run dev      # Start development server
-npm run build    # Build for production
-npm run start    # Start production server
-npm run lint     # Run ESLint
-```
-
-## 🔮 Roadmap
-
-See [TODO.txt](./TODO.txt) for detailed task list.
-
-### High Priority
-- [ ] Firebase integration for data persistence
-- [ ] Authentication (doctor/admin/reception roles)
-- [ ] Fresh Gemini API key configuration
-
-### Medium Priority
-- [ ] SMS/WhatsApp notifications
-- [ ] Real-time WebSocket updates
-- [ ] Patient history lookup
-- [ ] Reports & analytics
-
-## 🤝 Contributing
-
-1. Fork the repository
-2. Create your feature branch (`git checkout -b feature/AmazingFeature`)
-3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
-4. Push to the branch (`git push origin feature/AmazingFeature`)
-5. Open a Pull Request
-
-## 📄 License
-
-This project is developed for the GDG Hackathon.
-
-## 👥 Team
-
-Built with ❤️ for improving healthcare accessibility in government hospitals.
-
----
-
-**Repository**: [github.com/dakshverma-dev/gdg](https://github.com/dakshverma-dev/gdg)
+The existing [implementation backlog](TODO.txt) and [earlier Firebase notes](README_FIREBASE.md) document the next steps and the prior storage direction.
