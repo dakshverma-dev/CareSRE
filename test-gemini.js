@@ -2,7 +2,7 @@
 const { GoogleGenerativeAI } = require('@google/generative-ai');
 
 async function test() {
-    const apiKey = 'AIzaSyBSYQ4d41wfV8HEa4TyUNWOEI_Uguxumwg';
+    const apiKey = process.env.GEMINI_API_KEY;
     console.log('Testing Gemini API with key:', apiKey.substring(0, 10) + '...');
 
     const genAI = new GoogleGenerativeAI(apiKey);
